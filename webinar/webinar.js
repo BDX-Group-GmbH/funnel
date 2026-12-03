@@ -1,0 +1,13 @@
+'use strict';
+const WEBINAR = Object.freeze({title:'BDX Live-Webinar: Erst der Plan. Dann das Objekt.',startUTC:null,endUTC:null,zoomURL:null,calendlyURL:null});
+if(new URLSearchParams(location.search).get('clean')==='1')document.documentElement.classList.add('clean');
+const form=document.getElementById('registration');
+if(form)form.addEventListener('submit',event=>{event.preventDefault();if(!form.reportValidity())return;location.assign(new URL('danke/'+(document.documentElement.classList.contains('clean')?'?clean=1':''),location.href));});
+const privacy=document.getElementById('privacy');
+document.querySelectorAll('[data-consent-open]').forEach(button=>button.addEventListener('click',()=>privacy.showModal()));
+const validDates=WEBINAR.startUTC&&WEBINAR.endUTC&&Number.isFinite(Date.parse(WEBINAR.startUTC))&&Date.parse(WEBINAR.endUTC)>Date.parse(WEBINAR.startUTC);
+const stamp=value=>new Date(value).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');
+const escapeICS=value=>String(value).replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,');
+const google=document.getElementById('google-calendar'),ics=document.getElementById('ics-calendar');
+if(google&&validDates){google.href='https://calendar.google.com/calendar/render?'+new URLSearchParams({action:'TEMPLATE',text:WEBINAR.title,dates:stamp(WEBINAR.startUTC)+'/'+stamp(WEBINAR.endUTC),ctz:'Europe/Berlin',details:'Deinen Zoom-Link bekommst du per E-Mail.',location:WEBINAR.zoomURL||'Zoom'});google.target='_blank';google.rel='noopener';google.removeAttribute('aria-disabled');ics.disabled=false;document.getElementById('calendar-status').textContent='Der Kalendereintrag enthält den vollständigen Webinar-Termin.';ics.addEventListener('click',()=>{const text=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//BDX Group//Webinar//DE','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:bdx-webinar-'+stamp(WEBINAR.startUTC)+'@bdx-group.de','DTSTAMP:'+stamp(Date.now()),'DTSTART:'+stamp(WEBINAR.startUTC),'DTEND:'+stamp(WEBINAR.endUTC),'SUMMARY:'+escapeICS(WEBINAR.title),'DESCRIPTION:Deinen Zoom-Link bekommst du per E-Mail.','LOCATION:'+escapeICS(WEBINAR.zoomURL||'Zoom'),'END:VEVENT','END:VCALENDAR',''].join('\r\n');const url=URL.createObjectURL(new Blob([text],{type:'text/calendar;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='bdx-webinar.ics';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);});}
+const booking=document.getElementById('booking');if(booking)booking.addEventListener('click',()=>{if(WEBINAR.calendlyURL)location.assign(WEBINAR.calendlyURL);else document.getElementById('booking-status').textContent='[Den Calendly-Link für dein Investmentfahrplan-Gespräch ergänzt BDX.]';});
