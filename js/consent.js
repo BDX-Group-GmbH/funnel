@@ -73,12 +73,21 @@
     if (box) box.remove();
     var c = lesen() || { statistik: false, marketing: false };
     box = document.createElement('div');
-    box.className = 'cc';
+    box.className = einstellungen ? 'cc' : 'cc cc-kompakt';
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-modal', 'false');
     box.setAttribute('aria-labelledby', 'cc-title');
     // Inhalt ist statisch (keine Nutzereingaben), daher innerHTML unbedenklich
-    box.innerHTML =
+    box.innerHTML = !einstellungen ?
+      '<div class="cc-in">' +
+        '<p class="cc-text" id="cc-title">Cookies für <b>Statistik</b> (PostHog) und <b>Marketing</b> (Meta Pixel) nur mit deiner Einwilligung.' +
+        (DATENSCHUTZ_URL ? ' <a href="' + esc(DATENSCHUTZ_URL) + '" target="_blank" rel="noopener">Datenschutzerklärung</a>' : '') + '</p>' +
+        '<div class="cc-btns">' +
+          '<button type="button" class="cc-btn" data-cc="alle">Akzeptieren</button>' +
+          '<button type="button" class="cc-btn" data-cc="notwendig">Ablehnen</button>' +
+          '<button type="button" class="cc-btn cc-ghost" data-cc="einstellungen">Einstellungen</button>' +
+        '</div>' +
+      '</div>' :
       '<div class="cc-in">' +
         '<p class="cc-title" id="cc-title">Cookies &amp; Datenschutz</p>' +
         '<p class="cc-text">Wir nutzen Cookies und ähnliche Technologien. <b>Statistik</b> (PostHog) zeigt uns, wie die Kalkulation genutzt wird, damit wir sie verbessern können. <b>Marketing</b> (Meta Pixel) misst, wie gut unsere Anzeigen funktionieren. Beides laden wir nur mit deiner Einwilligung. Du kannst sie jederzeit unten auf der Seite unter „Cookie-Einstellungen“ ändern.' +
@@ -97,6 +106,7 @@
       '</div>';
     document.body.appendChild(box);
     document.body.classList.add('cc-offen');
+    document.body.classList.toggle('cc-klein', !einstellungen);
     box.addEventListener('click', function (ev) {
       var b = ev.target.closest('[data-cc]'); if (!b) return;
       var a = b.getAttribute('data-cc');
@@ -107,7 +117,7 @@
       schliessen();
     });
   }
-  function schliessen() { if (box) { box.remove(); box = null; } document.body.classList.remove('cc-offen'); }
+  function schliessen() { if (box) { box.remove(); box = null; } document.body.classList.remove('cc-offen', 'cc-klein'); }
 
   document.addEventListener('click', function (ev) {
     var o = ev.target.closest('[data-consent-open]');
