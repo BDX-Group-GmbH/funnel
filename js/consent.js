@@ -1,11 +1,15 @@
 /* BDX Cookie-Banner + Consent-Steuerung (seit 17.11.2026)
-   Meta Pixel (Marketing) und PostHog (Statistik) laden ERST nach Einwilligung.
+   SEIT 04.12.2026: OHNE_EINWILLIGUNG = true -> Meta Pixel + PostHog laden sofort beim Seitenaufruf,
+   kein eigener Banner, Footer-Link "Cookie-Einstellungen" ausgeblendet. Consent soll eine separate
+   Consent-App übernehmen. Altes Verhalten (laden erst nach Einwilligung): OHNE_EINWILLIGUNG = false.
+   Altes Verhalten: Meta Pixel (Marketing) und PostHog (Statistik) laden ERST nach Einwilligung.
    Ohne Entscheidung oder bei "Nur notwendige" gehen keine Requests an Meta oder PostHog.
    Gespeichert in localStorage "bdx_consent" ({v, statistik, marketing, t}), 6 Monate gültig.
    Footer-Link [data-consent-open] öffnet die Einstellungen erneut. Widerruf -> Opt-out + Reload.
    DATENSCHUTZ_URL = Datenschutzerklärung von bdx-group.de (Link im Banner). */
 (function () {
   'use strict';
+  var OHNE_EINWILLIGUNG = true;
   var KEY = 'bdx_consent', VERSION = 1, MAX_AGE = 1000 * 60 * 60 * 24 * 180;
   var DATENSCHUTZ_URL = 'https://bdx-group.de/datenschutz';
   var META_PIXEL_ID = '2339330703558356';
@@ -120,14 +124,30 @@
   function schliessen() { if (box) { box.remove(); box = null; } document.body.classList.remove('cc-offen', 'cc-klein'); }
 
   document.addEventListener('click', function (ev) {
+    if (OHNE_EINWILLIGUNG) return;
     var o = ev.target.closest('[data-consent-open]');
     if (o) { ev.preventDefault(); banner(true); }
   });
 
   window.BDX_CONSENT = { get: lesen, open: function () { banner(true); } };
 
-  var start = lesen();
-  if (start) anwenden(start);
-  else if (document.body) banner(false);
-  else document.addEventListener('DOMContentLoaded', function () { banner(false); });
+  function footerLinkWeg() {
+    var links = document.querySelectorAll('[data-consent-open]');
+    for (var i = 0; i < links.length; i++) {
+      var sep = links[i].previousElementSibling;
+      if (sep && sep.tagName === 'SPAN' && sep.textContent.trim() === '·') sep.style.display = 'none';
+      links[i].style.display = 'none';
+    }
+  }
+
+  if (OHNE_EINWILLIGUNG) {
+    anwenden({ statistik: true, marketing: true });
+    if (document.body) footerLinkWeg();
+    else document.addEventListener('DOMContentLoaded', footerLinkWeg);
+  } else {
+    var start = lesen();
+    if (start) anwenden(start);
+    else if (document.body) banner(false);
+    else document.addEventListener('DOMContentLoaded', function () { banner(false); });
+  }
 })();
