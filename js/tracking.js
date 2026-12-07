@@ -21,7 +21,9 @@
 
   document.addEventListener('bdx:danke', function (ev) {
     var modus = (ev.detail && ev.detail.modus) || '';
-    fb('track', 'Lead', { content_name: 'BDX Objekt-Kalkulation', content_category: modus });
+    var eventId = (ev.detail && ev.detail.event_id) || '';
+    // eventID = dieselbe ID, die n8n per Conversions API sendet (Deduplizierung)
+    try { if (window.fbq) window.fbq('track', 'Lead', { content_name: 'BDX Objekt-Kalkulation', content_category: modus }, eventId ? { eventID: eventId } : {}); } catch (e) {}
     ph('lead_submitted', { rechner: modus });
   });
 

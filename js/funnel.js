@@ -208,7 +208,23 @@
   function params() {
     var out = {}, q = new URLSearchParams(location.search);
     ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid', 'gclid'].forEach(function (k) { if (q.get(k)) out[k] = q.get(k); });
+    // Meta Conversions API (über n8n): Browser-ID + Klick-ID, damit Meta den Lead der Anzeige zuordnen kann
+    var fbp = cookie('_fbp'), fbc = cookie('_fbc');
+    if (!fbc && q.get('fbclid')) fbc = 'fb.1.' + Date.now() + '.' + q.get('fbclid');
+    if (fbp) out.fbp = fbp;
+    if (fbc) out.fbc = fbc;
+    out.user_agent = navigator.userAgent;
+    out.event_source_url = location.href.split('#')[0];
     return out;
+  }
+  function cookie(name) {
+    var m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+  // Gleiche Event-ID für Pixel (Browser) und Conversions API (Server) -> Meta zählt den Lead nur einmal
+  function neueEventId() {
+    try { if (window.crypto && crypto.randomUUID) return 'lead-' + crypto.randomUUID(); } catch (e) {}
+    return 'lead-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
   }
 
   // Telefonnummer in E.164 (+491701234567): Standardland Deutschland
@@ -274,6 +290,7 @@
       funnel: 'bdx-objekt-kalkulation',
       seite: location.origin + location.pathname,
       tracking: params(),
+      event_id: neueEventId(),
       zeitpunkt: new Date().toISOString()
     };
 
@@ -303,7 +320,7 @@
       if (hi) hi.textContent = payload.vorname ? payload.vorname + ', hier ist' : 'Hier ist';
       history.replaceState({ s: 'danke' }, '', '#danke');
       show('danke', false);
-      document.dispatchEvent(new CustomEvent('bdx:danke', { detail: { modus: calc.modus } }));
+      document.dispatchEvent(new CustomEvent('bdx:danke', { detail: { modus: calc.modus, event_id: payload.event_id } }));
     }).catch(function (e) {
       track('lead_submit_error', { error: String(e) });
       errBox.textContent = 'Das Senden hat leider nicht geklappt. Bitte versuche es in einem Moment erneut.';
